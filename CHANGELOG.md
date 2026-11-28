@@ -15,6 +15,11 @@ not a raw commit log. See [CONTRIBUTING.md](CONTRIBUTING.md#commit-messages).
 
 ## [Unreleased]
 
+## `prunecss` - [0.1.1](https://github.com/Anikhet/prunecss/compare/prunecss-v0.1.0...prunecss-v0.1.1) - 2026-11-28
+
+### Fixed
+- *(npm)* publish the launcher as @prunecss/cli
+
 ## [0.1.0] - 2026-11-27
 
 First release.
