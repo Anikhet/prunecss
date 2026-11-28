@@ -29,7 +29,7 @@ else
 fi
 
 # npm refuses to put a prerelease (0.2.0-rc.1) under the default `latest`
-# tag, and users running `npx prunecss` should not get one anyway.
+# tag, and users running `npx @prunecss/cli` should not get one anyway.
 tag=latest
 if [[ "$version" == *-* ]]; then
   tag=next

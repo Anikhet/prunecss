@@ -21,7 +21,8 @@ First release.
 
 ### Added
 
-- **npm package**: `npx prunecss` and `npm install --save-dev prunecss` run
+- **npm package** `@prunecss/cli`: `npx @prunecss/cli` and
+  `npm install --save-dev @prunecss/cli` (command `prunecss`) run
   the prebuilt binary for macOS (Apple silicon and Intel), Linux (x64 glibc
   and musl, arm64) and Windows (x64), with no Rust needed.
 - **Scanner** that finds candidate class names in any text: HTML, JSX/TSX

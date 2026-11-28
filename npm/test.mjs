@@ -1,6 +1,6 @@
 // End-to-end test of the npm packages, as a user would get them:
 // assemble them around a locally built binary, `npm pack` them, install the
-// tarballs into an empty project, and run `npx prunecss` there.
+// tarballs into an empty project, and run the `prunecss` command there.
 //
 //   cargo build -p prunecss
 //   node npm/test.mjs target/debug/prunecss x86_64-unknown-linux-gnu
@@ -116,6 +116,12 @@ check('npx finds the command', () => {
 });
 
 failures += selectionFailures;
+check('npx @prunecss/cli runs it too', () => {
+  const result = spawnSync('npx', ['--no-install', '@prunecss/cli', '--version'], { cwd: project, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), `prunecss ${version}`);
+});
+
 if (failures > 0) {
   console.log(`${failures} check(s) failed`);
   process.exit(1);
