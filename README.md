@@ -45,6 +45,13 @@ npx @prunecss/cli --help                # run without installing
 npm install --save-dev @prunecss/cli    # or add it to your project; the command is `prunecss`
 ```
 
+It is a build-time tool only: add it as a dev dependency. It has no
+dependencies of its own and no install scripts, it cannot be imported into
+your app, and nothing from it ends up in what you ship; it only rewrites the
+CSS files you point it at. npm installs the one 5-6 MB binary for your
+platform (Linux x64 also gets a small static fallback binary for older
+distributions).
+
 With Rust 1.88 or newer (from [rustup](https://rustup.rs/)):
 
 ```bash
