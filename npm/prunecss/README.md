@@ -18,6 +18,13 @@ result to a new file):
 npm install --save-dev @prunecss/cli
 ```
 
+It is a build-time tool only: add it as a dev dependency. It has no
+dependencies of its own and no install scripts, it cannot be imported into
+your app, and nothing from it ends up in what you ship; it only rewrites the
+CSS files you point it at. npm installs the one 5-6 MB binary for your
+platform (Linux x64 also gets a small static fallback binary for older
+distributions).
+
 ```json
 {
   "scripts": {
