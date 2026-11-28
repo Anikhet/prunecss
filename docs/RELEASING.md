@@ -90,18 +90,20 @@ for packages that already exist, so the first npm publish also uses a token:
 
 1. On <https://www.npmjs.com>, create a free organization named `prunecss`
    (your avatar, Add Organization). It owns the `@prunecss/` scope, so nobody
-   else can publish a package under the names the launcher depends on.
+   else can publish under it. All seven npm packages live there: the
+   `@prunecss/cli` launcher and the six platform packages. (The unscoped name
+   `prunecss` is refused by npm as too similar to the existing `prune.css`.)
 2. Create a token: your avatar, Access Tokens, Generate New Token, Granular
-   Access Token. **Read and write** for all packages and for the `prunecss`
-   organization (the packages do not exist yet, so they cannot be picked by
-   name), the shortest expiry offered, and "Bypass two-factor
+   Access Token. **Read and write** for the `prunecss` organization (the
+   packages do not exist yet, so they cannot be picked by name), the shortest
+   expiry offered, and "Bypass two-factor
    authentication" so a workflow can publish with it.
 3. Save it as `NPM_TOKEN`: Settings, Environments, `release`, Environment
    secrets (or as a repository secret if the environment does not exist
    yet). The publish jobs run in that environment, so only `main` can use it.
 
 Do this before running the first-release workflow: it publishes the six
-`@prunecss/<platform>` packages and `prunecss` with that token, and its npm
+`@prunecss/<platform>` packages and `@prunecss/cli` with that token, and its npm
 job fails if the secret is missing. Every later release
 (`release-plz.yml`) publishes with npm trusted publishing and no token; see
 step 6b.
@@ -182,7 +184,7 @@ this, even though they can also ask GitHub for an identity token.
 
 ### 6b. Turn on trusted publishing on npm
 
-Do this for **each** of the seven packages: `prunecss` and the six
+Do this for **each** of the seven packages: `@prunecss/cli` and the six
 `@prunecss/...` packages (`darwin-arm64`, `darwin-x64`, `linux-x64-gnu`,
 `linux-x64-musl`, `linux-arm64-gnu`, `win32-x64`):
 

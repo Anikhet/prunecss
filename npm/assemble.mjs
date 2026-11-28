@@ -107,7 +107,7 @@ for (const platform of platforms) {
   const manifest = {
     name: platform.package,
     ...shared,
-    description: `The prunecss binary for ${platform.os}-${platform.cpu}${platform.libc ? ` (${platform.libc})` : ''}. Install the \`prunecss\` package instead.`,
+    description: `The prunecss binary for ${platform.os}-${platform.cpu}${platform.libc ? ` (${platform.libc})` : ''}. Install the \`@prunecss/cli\` package instead.`,
     os: [platform.os],
     cpu: [platform.cpu],
     // The musl build is statically linked and runs on any Linux, so only the
@@ -118,7 +118,7 @@ for (const platform of platforms) {
     preferUnplugged: true,
   };
   writeFileSync(join(dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  writeFileSync(join(dir, 'README.md'), `# ${platform.package}\n\nThe prebuilt [prunecss](https://www.npmjs.com/package/prunecss) binary for ${manifest.os[0]}-${manifest.cpu[0]}${platform.libc ? ` (${platform.libc})` : ''}. Do not install this package directly: install \`prunecss\`, which picks the right binary for your platform.\n`);
+  writeFileSync(join(dir, 'README.md'), `# ${platform.package}\n\nThe prebuilt [prunecss](https://www.npmjs.com/package/@prunecss/cli) binary for ${manifest.os[0]}-${manifest.cpu[0]}${platform.libc ? ` (${platform.libc})` : ''}. Do not install this package directly: install \`@prunecss/cli\`, which picks the right binary for your platform.\n`);
   if (platform.libc === 'glibc') {
     const minimum = glibcMinimum(binary);
     if (!minimum) fail(`${platform.target}: found no GLIBC symbol versions in the binary`);

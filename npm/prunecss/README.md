@@ -1,20 +1,21 @@
-# prunecss
+# @prunecss/cli
 
 **Remove unused CSS, fast.** A Rust alternative to
 [PurgeCSS](https://github.com/FullHuman/purgecss): prunecss scans your HTML,
 JSX and templates for the class names they use, then removes the CSS rules
-that can never match. This package installs the prebuilt `prunecss` binary
+that can never match. This package installs the prebuilt `prunecss` command
 for your platform; no Rust needed.
 
 ```bash
-npx prunecss prune dist/app.css --content 'src/**/*.{html,jsx,tsx,vue,svelte,astro}' -o dist/app.pruned.css
+npx @prunecss/cli prune dist/app.css --content 'src/**/*.{html,jsx,tsx,vue,svelte,astro}' -o dist/app.pruned.css
 ```
 
-Or add it to a project and run it after your build (prunecss never
-overwrites the stylesheet it reads, so write the result to a new file):
+Or add it to a project, where the command is `prunecss`, and run it after
+your build (prunecss never overwrites the stylesheet it reads, so write the
+result to a new file):
 
 ```bash
-npm install --save-dev prunecss
+npm install --save-dev @prunecss/cli
 ```
 
 ```json

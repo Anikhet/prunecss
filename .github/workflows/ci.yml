@@ -260,7 +260,7 @@ jobs:
       - run: typos
 
   # Installs the npm packages the way a user gets them, around a freshly
-  # built binary, and runs `npx prunecss` (npm/test.mjs).
+  # built binary, and runs the `prunecss` command (npm/test.mjs).
   npm:
     name: npm package
     runs-on: ubuntu-latest

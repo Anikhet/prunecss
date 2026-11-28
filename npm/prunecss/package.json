@@ -1,5 +1,5 @@
 {
-  "name": "prunecss",
+  "name": "@prunecss/cli",
   "version": "0.0.0",
   "description": "Remove unused CSS, fast. A Rust alternative to PurgeCSS.",
   "keywords": ["css", "purgecss", "unused-css", "tailwindcss", "cli", "rust"],
