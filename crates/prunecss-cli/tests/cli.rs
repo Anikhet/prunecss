@@ -1204,3 +1204,18 @@ fn safelist_variables_should_keep_unused_custom_properties() {
         stderr(&output)
     );
 }
+
+// Regression: a Lightning CSS panic (found by fuzzing) aborted the whole run
+// with exit code 134 and a raw panic message.
+#[test]
+fn prune_should_report_a_lightning_css_failure_as_an_error() {
+    let dir = project(&[
+        ("i.html", r#"<p class="a">"#),
+        ("bad.css", "@keyframes a{calc(1){}}"),
+    ]);
+    let output = run_in(dir.path(), &["prune", "bad.css", "-c", "i.html"], None);
+    let message = stderr(&output);
+    assert_eq!(output.status.code(), Some(2), "{message}");
+    assert!(message.contains("Lightning CSS failed"), "{message}");
+    assert!(!message.contains("panicked at"), "{message}");
+}

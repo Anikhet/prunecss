@@ -215,6 +215,10 @@ pub enum PruneErrorKind {
     Parse,
     /// The pruned stylesheet could not be printed.
     Print,
+    /// The CSS library prunecss uses (Lightning CSS) failed unexpectedly on
+    /// this stylesheet. This is a bug in that library, not in the input; the
+    /// message says what failed.
+    Internal,
 }
 
 /// A position in the input stylesheet. Both numbers start at 1.
@@ -279,6 +283,9 @@ impl std::fmt::Display for PruneError {
         let action = match self.kind {
             PruneErrorKind::Parse => "could not parse CSS",
             PruneErrorKind::Print => "could not print CSS",
+            PruneErrorKind::Internal => {
+                "Lightning CSS failed on this stylesheet (a bug in Lightning CSS, please report it with the stylesheet)"
+            }
         };
         match self.location {
             Some(loc) => write!(
@@ -322,6 +329,39 @@ impl std::error::Error for PruneError {}
 /// # Ok::<(), prunecss_core::PruneError>(())
 /// ```
 pub fn prune(
+    css: &str,
+    used: &impl UsedNames,
+    options: &PruneOptions,
+) -> Result<PruneOutput, PruneError> {
+    guard_lightningcss(|| prune_unguarded(css, used, options))
+}
+
+/// Runs `work`, turning a panic inside it into a [`PruneErrorKind::Internal`]
+/// error.
+///
+/// Lightning CSS is a pinned alpha and fuzzing has found inputs that make it
+/// panic (`@keyframes a{calc(1){}}` reaches an `unreachable!`). A CSS tool must
+/// report a bad stylesheet, not abort the process, so every public entry
+/// point runs behind this guard. It only helps where panics unwind; the
+/// prunecss CLI builds with `panic = "unwind"` for this reason.
+fn guard_lightningcss<T>(work: impl FnOnce() -> Result<T, PruneError>) -> Result<T, PruneError> {
+    // `work` only borrows its inputs, and a panic abandons every value it
+    // built, so nothing half-updated can be observed afterwards.
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|payload| {
+        let message = payload
+            .downcast_ref::<&str>()
+            .map(|text| (*text).to_owned())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "unknown panic".to_owned());
+        Err(PruneError {
+            kind: PruneErrorKind::Internal,
+            message,
+            location: None,
+        })
+    })
+}
+
+fn prune_unguarded(
     css: &str,
     used: &impl UsedNames,
     options: &PruneOptions,
@@ -1219,6 +1259,10 @@ fn tail_is_junk(css: &str) -> bool {
 /// Returns a [`PruneErrorKind::Parse`] error if the stylesheet cannot be
 /// parsed even with error recovery.
 pub fn defined_names(css: &str) -> Result<BTreeSet<String>, PruneError> {
+    guard_lightningcss(|| defined_names_unguarded(css))
+}
+
+fn defined_names_unguarded(css: &str) -> Result<BTreeSet<String>, PruneError> {
     let sheet = parse_sheet(css.strip_prefix('\u{feff}').unwrap_or(css), None)?;
     let mut names = BTreeSet::new();
     collect_rule_names(&sheet.rules, &mut names);
@@ -1553,6 +1597,27 @@ fn count_selectors<R>(rules: &CssRuleList<'_, R>) -> usize {
 mod tests {
     use super::*;
     use rstest::rstest;
+
+    // Regression: Lightning CSS 1.0.0-alpha.72 panics ("entered unreachable
+    // code" in values/percentage.rs) on a calc() keyframe selector. Found by
+    // the daily fuzz run; prunecss 0.1.0 aborted on it.
+    #[rstest]
+    #[case::keyframe_selector_calc("@keyframes a{calc(1){}}")]
+    #[case::fuzz_reproducer("@keyframes spin{calC(1 )))))/ Ce--x:1px}")]
+    fn prune_should_return_an_error_when_lightning_css_panics(#[case] css: &str) {
+        let result = prune(css, &BTreeSet::<&str>::new(), &PruneOptions::default());
+        assert!(
+            matches!(&result, Err(err) if err.kind() == PruneErrorKind::Internal),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn defined_names_should_not_panic_on_lightning_css_bugs() {
+        let result = defined_names("@keyframes a{calc(1){}}");
+        let internal_error = matches!(&result, Err(err) if err.kind() == PruneErrorKind::Internal);
+        assert!(result.is_ok() || internal_error, "{result:?}");
+    }
 
     fn prune_min(css: &str, used: &[&str]) -> String {
         let used: BTreeSet<&str> = used.iter().copied().collect();
