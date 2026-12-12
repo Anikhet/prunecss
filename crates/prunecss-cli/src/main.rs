@@ -178,6 +178,17 @@ fn main() -> ExitCode {
         .stack_size(STACK_SIZE)
         .build_global();
     let cli = Cli::parse();
+    // A panic inside Lightning CSS is turned into an error by the core and
+    // reported below as one `error:` line; any other panic reaches the
+    // `join` below and is reported the same way. The default hook would also
+    // print the raw panic text, so it only runs when RUST_BACKTRACE asks for
+    // debugging output.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if std::env::var_os("RUST_BACKTRACE").is_some() {
+            default_hook(info);
+        }
+    }));
     // rayon runs a single task on the calling thread, so run the whole
     // command on a thread with the same large stack.
     let outcome = std::thread::Builder::new()

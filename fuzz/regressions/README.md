@@ -18,7 +18,7 @@ All bugs found so far are in Lightning CSS's **printer**
 prints what it parsed, and printing then parsing again does not always give
 back the same stylesheet. prunecss is affected because it re-prints the whole
 stylesheet, and users may run it twice (for example once per build step).
-None of them panics.
+Bugs 1–9 do not panic; bug 10 does, and prunecss now contains it.
 
 | # | Bug | Reproducer → first output → second output | Skipped by | Severity |
 |---|---|---|---|---|
@@ -31,6 +31,7 @@ None of them panics.
 | 7 | **Out-of-range numbers** are clamped, and not to the same value each time. | `width:99999999999999999999999999999999999999999px` → `3.40282e38px` → `2147483647px`<br>`height:1e20px` → `2147483647px` | `has_known_issue` (≥10 digits or an exponent) | Low: absurd values. |
 | 8 | **Token lists are printed without separators**, so adjacent tokens merge, and `+` on a number is dropped. | `.a{x:..0rem}` → `.a{x:.0rem}` → `.a{x:0rem}`<br>`manual/`: `.a{x:a.0rem}` → `.a{x:a0rem}` (an ident!)<br>`manual/`: `.a{--y:a/**/b}` → `.a{--y:ab}`<br>`manual/`: `.a{--x:1+2px}` → `.a{--x:12px}` | `has_known_issue` (`has_token_merge_risk`) | **High**: silently changes values in custom properties and unparsed declarations in a single pass. |
 | 9 | **Control characters** (NUL, DEL, …) in unknown at-rules or invalid declarations are printed raw, so the output re-parses differently. Found on the full stack. | `prune_output_reparses/`: `a{@media{x:}@\0` → `a{x:@\u{fffd};}` → `a{x:@\u{fffd}}` | `has_known_issue` (any C0 control except tab, newline, CR, form feed) | Low: real stylesheets don't contain them. |
+| 10 | **Panic: `calc()` as a keyframe selector** reaches `unreachable!()` in Lightning CSS (`values/percentage.rs:30`). Found by the daily `prune_no_panic` run. prunecss 0.1.0 aborted (exit 134); prunecss now catches the panic and reports an error (`PruneErrorKind::Internal`). | `prune_no_panic/`: `@keyframes a{calc(1){}}` → panic | `has_known_panic` (a keyframe selector containing `calc(`) | **High** upstream (a crash on malformed input); contained in prunecss. |
 
 Bug 8 is skipped by a deliberately narrow check (`has_token_merge_risk`:
 identifier then `.digit`, `..digit`, `digit+digit`, or a comment as the only

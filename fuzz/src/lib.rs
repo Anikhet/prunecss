@@ -55,6 +55,9 @@ fn minified() -> PruneOptions {
 
 /// Invariant 1: `prune` never panics, whatever the input. Errors are fine.
 pub fn check_no_panic(css: &str, used: &BTreeSet<Cow<'_, str>>) {
+    if has_known_panic(css) {
+        return;
+    }
     for minify in [false, true] {
         let _ = prune(css, used, &PruneOptions::default().minify(minify));
     }
@@ -205,6 +208,60 @@ pub fn has_known_issue(css: &str) -> bool {
         // something else: `a{@media{x:}@\0` -> `a{x:@\u{fffd};}` ->
         // `a{x:@\u{fffd}}`. Real stylesheets don't contain them.
         || css.chars().any(|c| c.is_control() && !matches!(c, '\t' | '\n' | '\r' | '\u{c}'))
+        // Bug 10: a panic in Lightning CSS; see `has_known_panic`.
+        || has_known_panic(css)
+}
+
+/// Bug 10 (regressions/README.md): Lightning CSS panics ("entered
+/// unreachable code" in `values/percentage.rs`) when a keyframe selector is a
+/// `calc()`: `@keyframes a{calc(1){}}`. prunecss turns the panic into an
+/// error, but libFuzzer aborts on every panic, caught or not. Narrow on
+/// purpose: `calc()` inside a keyframe's declarations is still fuzzed.
+#[must_use]
+pub fn has_known_panic(css: &str) -> bool {
+    if cfg!(feature = "no-skips") {
+        return false;
+    }
+    let lower = css.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let mut search = 0;
+    while let Some(offset) = lower.get(search..).and_then(|rest| rest.find("@keyframes")) {
+        let start = search + offset;
+        search = start + "@keyframes".len();
+        let Some(open) = lower.get(start..).and_then(|rest| rest.find('{')) else {
+            break;
+        };
+        // Walk the keyframes block; at depth 1, the text since the last `}`
+        // or `;` is a keyframe selector.
+        let mut depth = 1_usize;
+        let mut selector_start = start + open + 1;
+        let mut index = selector_start;
+        while index < bytes.len() && depth > 0 {
+            match bytes[index] {
+                b'{' => {
+                    if depth == 1 && lower[selector_start..index].contains("calc(") {
+                        return true;
+                    }
+                    depth += 1;
+                }
+                b'}' => {
+                    if depth == 1 && lower[selector_start..index].contains("calc(") {
+                        return true;
+                    }
+                    depth -= 1;
+                    selector_start = index + 1;
+                }
+                b';' if depth == 1 => selector_start = index + 1,
+                _ => {}
+            }
+            index += 1;
+        }
+        // An unterminated block: the rest is still a selector.
+        if depth == 1 && lower[selector_start..].contains("calc(") {
+            return true;
+        }
+    }
+    false
 }
 
 /// Whether `css` has a token boundary that Lightning CSS may print without
@@ -524,6 +581,28 @@ mod tests {
                 "{name} is no longer skipped"
             );
         }
+    }
+
+    #[test]
+    fn panic_reproducers_should_still_be_skipped() {
+        for (name, data) in regressions("prune_no_panic") {
+            let (css, _) = split_input(&data);
+            assert!(has_known_panic(&css), "{name} is no longer skipped");
+        }
+    }
+
+    #[test]
+    fn has_known_panic_should_skip_calc_as_a_keyframe_selector() {
+        assert!(has_known_panic("@keyframes a{calc(1)}"));
+        assert!(has_known_panic("@KEYFRAMES a{from{}CALC(1){}}"));
+    }
+
+    #[test]
+    fn has_known_panic_should_not_skip_calc_inside_keyframe_declarations() {
+        assert!(!has_known_panic(
+            "@keyframes a{from{width:calc(1px)}to{width:2px}}"
+        ));
+        assert!(!has_known_panic(".a{width:calc(1px)}"));
     }
 
     #[test]

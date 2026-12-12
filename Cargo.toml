@@ -74,7 +74,10 @@ map_err_ignore = "warn"
 [profile.release]
 lto = true
 codegen-units = 1
-panic = "abort"
+# Unwinding, not abort: prunecss-core turns a panic inside Lightning CSS
+# (a pinned alpha that fuzzing has made panic) into an error, which only
+# works where panics unwind. With "abort" such a stylesheet killed the run.
+panic = "unwind"
 strip = "symbols"
 
 # Release speed with debug symbols, for profilers such as samply.
