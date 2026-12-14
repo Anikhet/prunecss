@@ -136,7 +136,7 @@ jobs:
           persist-credentials: false
       # Trusted publishing needs Node >= 22.14 and npm >= 11.5.1. Node
       # 24.22.3 ships npm 11.19.1, so no separate npm install is needed.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.3
       - name: Check the npm version

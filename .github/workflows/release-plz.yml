@@ -90,7 +90,7 @@ jobs:
       # that some other run wrote.
       - name: Run release-plz
         id: release-plz
-        uses: release-plz/action@66b324fd6c72d05d2a08568492ecdd62bfb8a62b # v0.5.148
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
         with:
           command: release
         env:
@@ -159,7 +159,7 @@ jobs:
           persist-credentials: false
       # Trusted publishing needs Node >= 22.14 and npm >= 11.5.1. Node
       # 24.22.3 ships npm 11.19.1, so no separate npm install is needed.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.3
       - name: Check the npm version
@@ -202,7 +202,7 @@ jobs:
           # Installs the toolchain pinned in rust-toolchain.toml.
           rustup toolchain install --no-self-update
       - name: Run release-plz
-        uses: release-plz/action@66b324fd6c72d05d2a08568492ecdd62bfb8a62b # v0.5.148
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
         with:
           command: release-pr
         env:
